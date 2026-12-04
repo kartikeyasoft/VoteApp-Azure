@@ -1,0 +1,5 @@
+-- Do NOT execute until you have identified the correct existing admin account.
+-- This is intentionally a template, not an executable automatic admin creation.
+-- Promote a known account only after securely creating it and storing a BCrypt hash:
+-- UPDATE `user` SET `role`='ROLE_ADMIN' WHERE `email`='YOUR_ADMIN_EMAIL';
+-- Never store plaintext passwords in this database.

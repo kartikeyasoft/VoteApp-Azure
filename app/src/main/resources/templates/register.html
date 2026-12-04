@@ -1,0 +1,11 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base::layout(~{::section})}"><body>
+<section class="auth-wrap"><div class="auth-aside"><span class="eyebrow">JOIN THE COMMUNITY</span><h1>Your voice<br>starts here.</h1><p>Create your account to participate in the vote. It only takes a moment.</p><div class="aside-note">✦ &nbsp; One account. One meaningful choice.</div></div>
+<div class="auth-card"><span class="eyebrow">GET STARTED</span><h2>Create your account</h2><p class="muted">Enter your details below.</p>
+<div class="alert success" th:if="${success}" th:text="${success}"></div>
+<form th:action="@{/createuser}" th:object="${form}" method="post">
+<label>Full name</label><input th:field="*{name}" type="text" placeholder="Your name" autocomplete="name" required><small class="field-error" th:errors="*{name}"></small>
+<label>Email address</label><input th:field="*{email}" type="email" placeholder="you@example.com" autocomplete="email" required><small class="field-error" th:errors="*{email}"></small>
+<label>Phone number</label><input th:field="*{phone}" type="tel" placeholder="10–15 digits" pattern="[0-9+ -]{10,15}" maxlength="15" autocomplete="tel" required><small class="field-error" th:errors="*{phone}"></small>
+<label>Password</label><input th:field="*{password}" type="password" placeholder="At least 10 characters" minlength="10" maxlength="72" autocomplete="new-password" required><small class="field-error" th:errors="*{password}"></small>
+<button class="btn btn-primary full" type="submit">Create account <span>→</span></button></form><p class="form-foot">Already registered? <a th:href="@{/signin}">Sign in</a></p></div></section>
+</body></html>

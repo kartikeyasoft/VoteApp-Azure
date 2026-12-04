@@ -1,0 +1,6 @@
+.git
+.idea
+.vscode
+*.log
+pom.xml.backup
+application.properties.backup
