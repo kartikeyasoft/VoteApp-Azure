@@ -1,0 +1,445 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "15583675769177580022"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "centralindia",
+      "metadata": {
+        "description": "Azure region. Must match the existing VNet region."
+      }
+    },
+    "vnetName": {
+      "type": "string",
+      "defaultValue": "voteapp-dev-vnet",
+      "metadata": {
+        "description": "Existing Phase 1 virtual network name. This template references it; it does not redeploy it."
+      }
+    },
+    "mysqlSubnetName": {
+      "type": "string",
+      "defaultValue": "mysql-subnet",
+      "metadata": {
+        "description": "Name of the new delegated subnet for Azure Database for MySQL."
+      }
+    },
+    "mysqlSubnetPrefix": {
+      "type": "string",
+      "defaultValue": "10.20.2.0/24",
+      "metadata": {
+        "description": "Unused address range inside the existing VNet address space."
+      }
+    },
+    "privateDnsZoneName": {
+      "type": "string",
+      "defaultValue": "voteapp.private.mysql.database.azure.com",
+      "metadata": {
+        "description": "Private DNS zone name. Must end with mysql.database.azure.com."
+      }
+    },
+    "mysqlServerName": {
+      "type": "string",
+      "defaultValue": "voteapp-mysql-7dim2jokit2oe",
+      "metadata": {
+        "description": "Globally unique MySQL Flexible Server name."
+      }
+    },
+    "mysqlAdminLogin": {
+      "type": "string",
+      "defaultValue": "voteappadmin",
+      "metadata": {
+        "description": "MySQL administrator login. Do not use reserved Azure administrator names."
+      }
+    },
+    "mysqlAdminPassword": {
+      "type": "securestring",
+      "metadata": {
+        "description": "MySQL administrator password. Supply through VOTEAPP_MYSQL_ADMIN_PASSWORD in dev.bicepparam."
+      }
+    },
+    "mysqlSkuName": {
+      "type": "string",
+      "defaultValue": "Standard_B1ms",
+      "metadata": {
+        "description": "MySQL Flexible Server SKU. Standard_B1ms is a low-cost Burstable option; verify regional availability."
+      }
+    },
+    "mysqlStorageSizeGB": {
+      "type": "int",
+      "defaultValue": 32,
+      "minValue": 20,
+      "metadata": {
+        "description": "MySQL storage size in GB."
+      }
+    },
+    "backupRetentionDays": {
+      "type": "int",
+      "defaultValue": 7,
+      "minValue": 1,
+      "maxValue": 35,
+      "metadata": {
+        "description": "Backup retention in days."
+      }
+    },
+    "databaseName": {
+      "type": "string",
+      "defaultValue": "mydb",
+      "metadata": {
+        "description": "Database to create on the MySQL server."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "application": "voteapp",
+        "environment": "dev",
+        "managedBy": "bicep",
+        "phase": "phase2"
+      },
+      "metadata": {
+        "description": "Resource tags."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "voteapp-mysql-network",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "vnetName": {
+            "value": "[parameters('vnetName')]"
+          },
+          "subnetName": {
+            "value": "[parameters('mysqlSubnetName')]"
+          },
+          "subnetPrefix": {
+            "value": "[parameters('mysqlSubnetPrefix')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "16240409327406878997"
+            }
+          },
+          "parameters": {
+            "vnetName": {
+              "type": "string",
+              "metadata": {
+                "description": "Existing VNet name. It is declared as existing and will not be redeployed."
+              }
+            },
+            "subnetName": {
+              "type": "string"
+            },
+            "subnetPrefix": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('subnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('subnetPrefix')]",
+                "delegations": [
+                  {
+                    "name": "mysql-flexible-server-delegation",
+                    "properties": {
+                      "serviceName": "Microsoft.DBforMySQL/flexibleServers"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "outputs": {
+            "subnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('subnetName'))]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "voteapp-mysql-private-dns",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "vnetName": {
+            "value": "[parameters('vnetName')]"
+          },
+          "privateDnsZoneName": {
+            "value": "[parameters('privateDnsZoneName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "17373551710406985370"
+            }
+          },
+          "parameters": {
+            "vnetName": {
+              "type": "string"
+            },
+            "privateDnsZoneName": {
+              "type": "string",
+              "metadata": {
+                "description": "Must end with mysql.database.azure.com."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "[parameters('privateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), 'voteapp-vnet-link')]",
+              "location": "global",
+              "properties": {
+                "registrationEnabled": false,
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "privateDnsZoneId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "voteapp-mysql-server",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "mysqlServerName": {
+            "value": "[parameters('mysqlServerName')]"
+          },
+          "mysqlAdminLogin": {
+            "value": "[parameters('mysqlAdminLogin')]"
+          },
+          "mysqlAdminPassword": {
+            "value": "[parameters('mysqlAdminPassword')]"
+          },
+          "mysqlSubnetId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-network'), '2025-04-01').outputs.subnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-private-dns'), '2025-04-01').outputs.privateDnsZoneId.value]"
+          },
+          "mysqlSkuName": {
+            "value": "[parameters('mysqlSkuName')]"
+          },
+          "mysqlStorageSizeGB": {
+            "value": "[parameters('mysqlStorageSizeGB')]"
+          },
+          "backupRetentionDays": {
+            "value": "[parameters('backupRetentionDays')]"
+          },
+          "databaseName": {
+            "value": "[parameters('databaseName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "3634771441191658956"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "mysqlServerName": {
+              "type": "string"
+            },
+            "mysqlAdminLogin": {
+              "type": "string"
+            },
+            "mysqlAdminPassword": {
+              "type": "securestring"
+            },
+            "mysqlSubnetId": {
+              "type": "string"
+            },
+            "privateDnsZoneId": {
+              "type": "string"
+            },
+            "mysqlSkuName": {
+              "type": "string"
+            },
+            "mysqlStorageSizeGB": {
+              "type": "int"
+            },
+            "backupRetentionDays": {
+              "type": "int"
+            },
+            "databaseName": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.DBforMySQL/flexibleServers",
+              "apiVersion": "2024-12-30",
+              "name": "[parameters('mysqlServerName')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "[parameters('mysqlSkuName')]",
+                "tier": "Burstable"
+              },
+              "properties": {
+                "administratorLogin": "[parameters('mysqlAdminLogin')]",
+                "administratorLoginPassword": "[parameters('mysqlAdminPassword')]",
+                "version": "8.0.21",
+                "createMode": "Default",
+                "backup": {
+                  "backupRetentionDays": "[parameters('backupRetentionDays')]",
+                  "geoRedundantBackup": "Disabled"
+                },
+                "highAvailability": {
+                  "mode": "Disabled"
+                },
+                "dataEncryption": {
+                  "type": "SystemManaged"
+                },
+                "network": {
+                  "delegatedSubnetResourceId": "[parameters('mysqlSubnetId')]",
+                  "privateDnsZoneResourceId": "[parameters('privateDnsZoneId')]",
+                  "publicNetworkAccess": "Disabled"
+                },
+                "storage": {
+                  "storageSizeGB": "[parameters('mysqlStorageSizeGB')]",
+                  "storageRedundancy": "LocalRedundancy"
+                }
+              },
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.DBforMySQL/flexibleServers/databases",
+              "apiVersion": "2024-12-30",
+              "name": "[format('{0}/{1}', parameters('mysqlServerName'), parameters('databaseName'))]",
+              "properties": {
+                "charset": "utf8mb4",
+                "collation": "utf8mb4_unicode_ci"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DBforMySQL/flexibleServers', parameters('mysqlServerName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "mysqlServerName": {
+              "type": "string",
+              "value": "[parameters('mysqlServerName')]"
+            },
+            "mysqlServerFqdn": {
+              "type": "string",
+              "value": "[format('{0}.mysql.database.azure.com', parameters('mysqlServerName'))]"
+            },
+            "databaseName": {
+              "type": "string",
+              "value": "[parameters('databaseName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-network')]",
+        "[resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-private-dns')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "mysqlServerName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-server'), '2025-04-01').outputs.mysqlServerName.value]"
+    },
+    "mysqlServerFqdn": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-server'), '2025-04-01').outputs.mysqlServerFqdn.value]"
+    },
+    "mysqlDatabaseName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-server'), '2025-04-01').outputs.databaseName.value]"
+    },
+    "mysqlSubnetId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-network'), '2025-04-01').outputs.subnetId.value]"
+    },
+    "privateDnsZoneId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'voteapp-mysql-private-dns'), '2025-04-01').outputs.privateDnsZoneId.value]"
+    }
+  }
+}

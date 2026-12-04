@@ -1,0 +1,22 @@
+# Local secrets and environment files
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Java / Maven outputs
+target/
+**/target/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*.swn
+
+# Git internals from nested/source archives
+**/.git/
+
+# Logs
+*.log
